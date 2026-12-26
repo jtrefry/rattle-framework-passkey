@@ -97,7 +97,7 @@ impl Passkeys {
     /// Passkeys for the site at `origin`, such as `https://example.com`, with
     /// no path. They work only on that host and never move to another. `key`
     /// is at least 32 secret bytes, and may be the one that signs
-    /// sessions with `rattle-session`: each signs in its own way.
+    /// sessions with `rattle-framework-session`: each signs in its own way.
     pub fn new(origin: &str, key: &[u8]) -> Result<Passkeys, &'static str> {
         if key.len() < MIN_KEY_BYTES {
             return Err("passkey key must be at least 32 bytes");
