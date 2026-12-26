@@ -11,9 +11,9 @@ rattle_library(
     ],
     deps = [
         "@rattle//library/std",
-        "@rattle_base//:base",
-        "@rattle_crypto//:crypto",
-        "@rattle_json//:json",
+        "@rattle_framework_base//:base",
+        "@rattle_framework_crypto//:crypto",
+        "@rattle_framework_json//:json",
     ],
 )
 
