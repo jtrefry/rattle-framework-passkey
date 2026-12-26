@@ -63,8 +63,20 @@ The browser's side is `navigator.credentials.create` for a new passkey, and `nav
 | `issue(purpose)` | A challenge for the browser to answer |
 | `register` | Check a new passkey, and get what to keep: its id and its public key |
 | `verify` | Check a sign-in against the public key that you kept. It says whether the passkey is backed up now |
+| `redeem(purpose, challenge)` | Take a challenge back without a passkey, as a pass that works once |
+| `site()` | The host, which the browser asks for |
 | `Passkey::backed_up` | Whether losing the device loses the passkey, so that you can ask for a second one |
 | `PasskeyError` | Why an answer was refused, in words that a person can read |
+
+## What to ask the browser for
+
+- `alg: -7`, which is ES256, and `attestation: "none"`.
+- `userVerification: "required"` and `residentKey: "required"`.
+- Send the parts in base64url. For a new passkey, use `response.getAuthenticatorData()`.
+
+**Choose your domain first.** Passkeys belong to the host for good, and never move to another.
+
+**Ask for a passkey again before a change to somebody's passkeys**, since a stolen session cookie should not be enough for that. `issue` and `redeem` make the pass between the two steps.
 
 ## What it checks
 
@@ -73,9 +85,9 @@ The browser's side is `navigator.credentials.create` for a new passkey, and `nav
 - **The challenge.** It works once, for its own purpose, for five minutes. It is signed, so the server keeps nothing until an answer passes.
 - **The signature**, with an ES256 key, the kind that nearly every device makes.
 
-Used challenges are remembered in memory. So with two servers, or after a restart, one could be used twice within its five minutes. Send both steps of one sign-in to the same server.
+Used challenges are remembered in memory. So with two servers, or after a restart, one could be used twice within its five minutes. Run one process for each site, or send both steps of one sign-in to the same one.
 
-It ignores the make of the device (attestation), so ask the browser for `"none"`. It ignores signature counters too, since passkeys that are synced leave them at zero.
+It ignores the make of the device (attestation), and signature counters too, since passkeys that are synced leave them at zero.
 
 ## Use it in your app
 
