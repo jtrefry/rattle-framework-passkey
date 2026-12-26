@@ -16,14 +16,29 @@
 </p>
 
 <p align="center">
-  <a href="#an-example">Example</a> · <a href="#what-is-in-it">What is in it</a> · <a href="#what-it-checks">What it checks</a> · <a href="#use-it-in-your-app">Use it</a> · <a href="https://github.com/jtrefry/rattle-framework">The whole family</a>
+  <a href="#the-design">The design</a> · <a href="#an-example">Example</a> · <a href="#what-is-included">What is included</a> · <a href="#add-it-to-your-app">Add it to your app</a> · <a href="https://github.com/jtrefry/rattle-framework">All libraries</a>
 </p>
 
-People sign in with a fingerprint, a face, or a security key. Your app keeps a public key, which is of no use to a thief.
+## The design
 
-**Building an app?** Start one level up, where more is done for you: [rattle-web](https://github.com/jtrefry/rattle-web) for websites and web apps, or [rattle-tiny-api](https://github.com/jtrefry/rattle-tiny-api) for JSON APIs. They are frameworks for building with AI, where the compiler checks the work, and this library is one of the parts that you can add.
+With a passkey, people sign in with a fingerprint, a face scan or a security key instead of a password. Signing in has two steps:
+
+1. The server sends the browser a random challenge.
+2. The person's device signs the challenge, and the server checks the signature with a public key that it saved when the passkey was created.
+
+This library creates the challenges and checks the answers. Your app stores the public keys and decides how the browser and server exchange messages.
+
+**Building an app?** Start with a framework: [rattle-web](https://github.com/jtrefry/rattle-web) for websites, or [rattle-tiny-api](https://github.com/jtrefry/rattle-tiny-api) for JSON APIs. You can add this library to either one.
+
+## Why it is built this way
+
+Passwords can be guessed, reused and stolen. A passkey cannot be typed into a fake website, because the device will only use it on the site it was made for. Your server stores only public keys, which are useless to someone who steals them.
+
+The checks behind passkeys have many steps, and skipping one can make sign-in unsafe. This library does all of them. It does not depend on a web server, so you can use it with any app.
 
 ## An example
+
+These three functions are the server's part of signing up and signing in. The first creates a challenge. The other two check what the browser sends back.
 
 ```rust
 #![dialect(Rust)]
@@ -53,51 +68,55 @@ pub fn sign_in(
 }
 ```
 
-The browser's side is `navigator.credentials.create` for a new passkey, and `navigator.credentials.get` to sign in. How the two talk is up to your app, so this works with any server. CI builds this on every change, and the compiler proves that it cannot panic.
+In the browser, use `navigator.credentials.create` to make a new passkey and `navigator.credentials.get` to sign in. CI builds this program on every change, and the compiler proves that it cannot panic.
 
-## What is in it
+## What is included
 
-| Part | What for |
+| Name | What it does |
 |---|---|
-| `Passkeys::new(origin, key)` | Checks for one site, with a secret key of 32 bytes or more |
-| `issue(purpose)` | A challenge for the browser to answer |
-| `register` | Check a new passkey, and get what to keep: its id and its public key |
-| `verify` | Check a sign-in against the public key that you kept. It says whether the passkey is backed up now |
-| `redeem(purpose, challenge)` | Take a challenge back without a passkey, as a pass that works once |
-| `site()` | The host, which the browser asks for |
-| `Passkey::backed_up` | Whether losing the device loses the passkey, so that you can ask for a second one |
-| `PasskeyError` | Why an answer was refused, in words that a person can read |
+| `Passkeys::new(origin, key)` | Sets up the checks for one website, with a secret key of at least 32 bytes |
+| `issue(purpose)` | Creates a challenge to send to the browser |
+| `register` | Checks a new passkey and returns what your app should save: its ID and its public key |
+| `verify` | Checks a sign-in against the public key that you saved. It also says whether the passkey is backed up |
+| `redeem(purpose, challenge)` | Uses up a challenge without a passkey. This lets you create a one-time token, such as proof that someone has just signed in |
+| `site()` | The host name that the browser asks for |
+| `Passkey::backed_up` | Whether the passkey is backed up. If not, losing the device means losing the passkey, so you could ask the person to add a second one |
+| `PasskeyError` | The reason an answer was refused, in words you can show to people |
 
-## What to ask the browser for
+## Set up the browser side
 
-- `alg: -7`, which is ES256, and `attestation: "none"`.
-- `userVerification: "required"` and `residentKey: "required"`.
-- Send the parts in base64url. For a new passkey, use `response.getAuthenticatorData()`.
+- Ask for `alg: -7` (ES256) and `attestation: "none"`.
+- Set `userVerification: "required"` and `residentKey: "required"`.
+- Send binary values as base64url. For a new passkey, use `response.getAuthenticatorData()`.
 
-**Choose your domain first.** Passkeys belong to the host for good, and never move to another.
+**Choose your domain name before you launch.** A passkey works only on the domain where it was created, and it cannot be moved to another one.
 
-**Ask for a passkey again before a change to somebody's passkeys**, since a stolen session cookie should not be enough for that. `issue` and `redeem` make the pass between the two steps.
+**Ask for a passkey again before someone changes their passkeys.** Otherwise a thief with a stolen session cookie could add their own. You can use `issue` and `redeem` to connect the two steps.
 
 ## What it checks
 
-- **The site.** An answer made for another site, or inside another site's page, is refused. That is what stops phishing.
-- **The person.** The device must have checked a fingerprint, a face, or a PIN.
-- **The challenge.** It works once, for its own purpose, for five minutes. It is signed, so the server keeps nothing until an answer passes.
-- **The signature**, with an ES256 key, the kind that nearly every device makes.
+- **The website.** An answer that was made for another site, or inside a frame on another site, is refused. This is what stops phishing.
+- **The person.** The device must have checked a fingerprint, a face or a PIN.
+- **The challenge.** Each one works once, for one purpose, for five minutes.
+- **The signature.** It supports ES256, which nearly every device uses.
 
-Used challenges are remembered in memory. So with two servers, or after a restart, one could be used twice within its five minutes. Run one process for each site, or send both steps of one sign-in to the same one.
+The library does not check which company made the device. It also ignores signature counters, because passkeys that sync between devices always report zero.
 
-It ignores the make of the device (attestation), and signature counters too, since passkeys that are synced leave them at zero.
+## If you run more than one server
 
-## Use it in your app
+The list of used challenges is kept in memory. If you have two servers, or you restart one, a challenge could be used a second time within its five minutes. To prevent that, run one process for each website, or make sure both steps of a sign-in go to the same server.
 
-In an app that [rattle-framework](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md) started, this is all:
+## Add it to your app
+
+If you created your app with [rattle-framework](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md), run this in the app's folder:
 
 ```sh
 python3 libs/rattle-framework/scripts/app.py add passkey
 ```
 
-In any other, add this to `MODULE.bazel`, and `@rattle_passkey//:passkey` to the `deps` in `BUILD.bazel`:
+It also adds any other libraries that this one needs.
+
+If you set up your app by hand, add this to `MODULE.bazel`, and add `@rattle_passkey//:passkey` to the `deps` in `BUILD.bazel`:
 
 ```
 bazel_dep(name = "rattle_passkey")
@@ -107,26 +126,25 @@ local_path_override(
 )
 ```
 
-Rattle has no package registry, so an app names the folder of each library it uses. It needs `rattle-base`, `rattle-json` and `rattle-crypto` the same way.
+Rattle does not have a package registry yet, so your app has to list the folder of every library it uses. Add entries for `rattle-base`, `rattle-json` and `rattle-crypto` in the same way.
 
-## See the family in a live game
+## See it in a real game
 
 [![A hiker on a forest path at a coiled golden rattlesnake, with a red ring that shows how far it can bite.](https://raw.githubusercontent.com/jtrefry/rattle-trail/main/docs/images/trail.jpg)](https://rattletrail.com)
 
 **[Play Rattle Trail now](https://rattletrail.com)**, free in your browser. It is a multiplayer 3D game, and the showcase for the whole family. Its players keep their accounts with this passkey code. The [game's code](https://github.com/jtrefry/rattle-trail) is open too.
 
-## Read this before you ship
+## Before you use it in production
 
-- **Rattle is a research preview.** Anthropic says it is not security audited and should not be used in production. The same goes for this library.
-- **What is proved:** memory safety, and that no function here can panic, whatever it is given. The rest is tested, not proved. Rattle's [threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) says what its proofs rest on.
-- **Running out of memory** still ends the process.
-- **No other keys than ES256**, and no recovery. Think of what a person does who loses the passkey.
+- **Rattle is a research preview.** Anthropic says that it has not been security audited and should not be used in production. The same is true of this library.
+- **Know what the proof covers.** The compiler proves that this library is memory safe and can never panic. It does not prove that the library does the right thing. We use tests for that. [Rattle's threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) explains what the proofs assume.
+- **Running out of memory** still stops the program.
 
-## The family
+## More
 
-This library is one of many small ones, each with one job, so that an app carries only what it uses. It is built on [rattle-base](https://github.com/jtrefry/rattle-base), [rattle-json](https://github.com/jtrefry/rattle-json) and [rattle-crypto](https://github.com/jtrefry/rattle-crypto), and has no HTTP in it. [rattle-framework](https://github.com/jtrefry/rattle-framework) has [the goals](https://github.com/jtrefry/rattle-framework/blob/main/docs/goals.md), and [how the libraries fit together](https://github.com/jtrefry/rattle-framework/blob/main/docs/dependencies.md).
+This is one of the small libraries that make up [rattle-framework](https://github.com/jtrefry/rattle-framework). Its documentation explains [the goals](https://github.com/jtrefry/rattle-framework/blob/main/docs/goals.md), [how the libraries fit together](https://github.com/jtrefry/rattle-framework/blob/main/docs/dependencies.md), and [every feature you can use today](https://github.com/jtrefry/rattle-framework/blob/main/docs/features.md).
 
-To work on this library, start with [AGENTS.md](AGENTS.md), and test with `bazel test //...` on x86-64 Linux.
+To work on this library, start with [AGENTS.md](AGENTS.md). Run the tests with `bazel test //...` on x86-64 Linux.
 
 The snake at the top is Eclipse. It was drawn with the tools of [Rattle Trail](https://github.com/jtrefry/rattle-trail), and is not in the game yet.
 
