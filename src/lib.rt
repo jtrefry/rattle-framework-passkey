@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+
+//! Sign-in with passkeys (WebAuthn level 3).
+//!
+//! The app stores a [`Passkey`] for each device a person adds: an id, a
+//! public key, and whether it is backed up. None of them is a secret, and
+//! none says who the person is.
+//!
+//! Both steps start with [`Passkeys::issue`], which makes a challenge for one
+//! purpose, such as `"sign-in"`. The browser answers it, and
+//! [`Passkeys::register`] or [`Passkeys::verify`] checks the answer. A
+//! challenge is signed and expires in five minutes, so the server keeps
+//! nothing until an answer passes, and then only that it was used.
+//!
+//! Only ES256 keys are taken, and the device must have checked the person
+//! with a fingerprint, face, or PIN. Attestation, which names the make of the
+//! device, is ignored: ask the browser for `"none"`. Signature counters are
+//! ignored too, since synced passkeys leave them at zero.
+//!
+//! There is no HTTP here, so the app decides how the two sides talk.
+//!
+//! The whole library is proved not to panic.
+
+#![dialect(Rust)]
+#![never_panics]
+
+mod passkey;
+
+pub use passkey::{Passkey, PasskeyError, Passkeys, MIN_KEY_BYTES};
