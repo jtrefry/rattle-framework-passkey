@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "passkey",
+    const_eval = True,
+    # A test that fails has to panic. The library itself may not.
+    unproved_tests = [
+        "passkey-tests",
+    ],
+    deps = [
+        "@rattle//library/std",
+        "@rattle_base//:base",
+        "@rattle_crypto//:crypto",
+        "@rattle_json//:json",
+    ],
+)
+
+rattle_test(
+    name = "passkey_test",
+    size = "small",
+    const_eval = True,
+    crate = ":passkey",
+    # Only the test modules above go unproved. `:passkey` is proved in full.
+    proved = False,
+)
+
+# The program in README.md.
+rattle_library(
+    name = "steps",
+    const_eval = True,
+    root = "examples/steps.rt",
+    srcs = ["examples/steps.rt"],
+    deps = [
+        ":passkey",
+        "@rattle//library/std",
+    ],
+)

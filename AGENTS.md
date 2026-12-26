@@ -2,7 +2,9 @@
 
 - **Before you change anything, read the [framework goals](https://github.com/jtrefry/rattle-framework/blob/main/docs/goals.md) and [how the libraries fit together](https://github.com/jtrefry/rattle-framework/blob/main/docs/dependencies.md).** If a change works against them, stop and raise it.
 - Follow the [rules for every library](https://github.com/jtrefry/rattle-framework/blob/main/AGENTS.md).
-- This library is planned. Its place in the order of work, and its design, are in [the plan](https://github.com/jtrefry/rattle-framework/blob/main/docs/plan.md).
 - Its one job: passkey sign-in, with no HTTP in it. Anything else belongs in another library.
 - It may be built on `rattle-json`, `rattle-crypto`, `rattle-base`, and nothing else.
-- When the first code lands, update `README.md`, and [the features](https://github.com/jtrefry/rattle-framework/blob/main/docs/features.md) in `rattle-framework`.
+- Every check that WebAuthn asks for needs a test with an answer that fails only that check.
+- `scripts/passkey_fixture.mjs` makes the signed answer in the tests, with OpenSSL through Node.
+- `README.md` shows `examples/steps.rt`. CI fails if they differ.
+- A change is done when `bazel test //...` passes on Linux.

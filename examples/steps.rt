@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+
+//! The three calls that an app makes.
+
+#![dialect(Rust)]
+#![never_panics]
+
+use passkey::{Passkey, PasskeyError, Passkeys};
+
+/// Step 1, for both: a challenge that the browser answers. It works once.
+pub fn challenge(passkeys: &Passkeys, purpose: &str) -> Result<String, PasskeyError> {
+    passkeys.issue(purpose)
+}
+
+/// Step 2 of a new account: check what the browser made, and keep the result.
+pub fn sign_up(passkeys: &Passkeys, client: &str, device: &str) -> Result<Passkey, PasskeyError> {
+    passkeys.register("sign-up", client, device)
+}
+
+/// Step 2 of signing in: check it against the key that was kept.
+pub fn sign_in(
+    passkeys: &Passkeys,
+    kept: &Passkey,
+    client: &str,
+    device: &str,
+    signature: &str,
+) -> Result<bool, PasskeyError> {
+    passkeys.verify("sign-in", &kept.public_key, client, device, signature)
+}
