@@ -5,7 +5,7 @@
 <h1 align="center">rattle-passkey</h1>
 
 <p align="center">
-  <b>Passkey sign-in for <a href="https://github.com/anthropics/rattle">Rattle</a>, in two steps, with no web server in it.</b>
+  <b>Passkey sign-in for <a href="https://github.com/anthropics/rattle">Rattle</a>: a fingerprint, a face scan or a security key instead of a password.</b>
 </p>
 
 <p align="center">
