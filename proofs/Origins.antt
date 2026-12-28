@@ -1,0 +1,37 @@
+-- SPDX-License-Identifier: MIT
+
+from RattleGenerated.Prelude use ThisTarget
+mod Origins {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
+use Rattle.passkey.crate.needs {𝓁} as needs
+from Rattle.passkey.specs use IsAllowed, StartsWith
+from native.List use drop, length, take, take-append-drop
+from std.List use List, append-nil, ◌++◌, ◌∷◌
+from std.Logic use inl, inr
+from std.Path use ◌≡◌
+
+-- What `strip_prefix` leaves, with the prefix before it, is the text.
+whole : (start text rest : List ℕ) (len : ℕ) → take len text ≡ start → rest ≡ drop len text → text ≡ start ++ rest
+whole start text rest len same after = grind only (same, after, take-append-drop len text)
+
+pub passkey-impl-Passkeys-new-returns : needs.passkey-impl-Passkeys-new-returns-goal
+passkey-impl-Passkeys-new-returns k =
+    let origin = k.args.origin.now in
+    let allowed : IsAllowed origin =
+      elim k.match-strip_prefix.branch [
+        | inl way ↦
+            let (len, (_, same), after) = rw way.in-Some.is at k.strip_prefix.ensures.value in
+            inl (way.in-Some.field-0.now, whole _ origin way.in-Some.field-0.now len same after)
+        | inr way ↦
+            let port = way.in-Some-strip_prefix.field-0.now in
+            let (len, (_, same), after) =
+              rw way.in-Some-strip_prefix.is at way.strip_prefix-in-None.ensures.value in
+            let parts = whole _ origin port len same after in
+            elim way.after-if-is_empty.branch [
+              | inl none ↦ inr (inl (grind (parts, way.is_empty.ensures.value, none.if-is_empty.is, append-nil)))
+              | inr some_port ↦
+                  let (_, (c, rest, first, colon, _)) = rw some_port.if-starts_with.is at some_port.starts_with.ensures.value in
+                  inr (inr (rest, grind (parts, first, colon)))
+            ]
+      ] in
+    (k.to_string.ensures.value, allowed, grind (k.len.ensures.value, k.if-len-lt32.is))
