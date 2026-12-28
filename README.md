@@ -108,15 +108,13 @@ The list of used challenges is kept in memory. If you have two servers, or you r
 
 ## Add it to your app
 
-If you created your app with [rattle-framework](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md), run this in the app's folder:
+You can add this library with the rattle-framework script, or by hand. If you created your app with [rattle-framework](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md), the script adds this library and any other libraries that it needs. Run this command in the app's folder:
 
 ```sh
 python3 libs/rattle-framework/scripts/app.py add passkey
 ```
 
-It also adds any other libraries that this one needs.
-
-If you set up your app by hand, add this to `MODULE.bazel`, and add `@rattle_framework_passkey//:passkey` to the `deps` in `BUILD.bazel`:
+If you set up your app by hand, clone this library next to the other libraries. The Bazel module name is `rattle_framework_passkey`. Add this to `MODULE.bazel`, and add `@rattle_framework_passkey//:passkey` to the `deps` in `BUILD.bazel`:
 
 ```
 bazel_dep(name = "rattle_framework_passkey")
@@ -126,7 +124,7 @@ local_path_override(
 )
 ```
 
-[Start an app](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md) has the shared instructions for cloning libraries and for the unofficial community registry. This library's module is `rattle_framework_passkey`.
+This library also needs `rattle-framework-base`, `rattle-framework-json`, and `rattle-framework-crypto`. [Start an app](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md) explains how to clone those libraries, and how to get a listed library from the unofficial community registry.
 
 ## See it in a real game
 
