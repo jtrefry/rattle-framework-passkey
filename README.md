@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="#the-design">The design</a> · <a href="#an-example">Example</a> · <a href="#what-is-included">What is included</a> · <a href="#add-it-to-your-app">Add it to your app</a> · <a href="https://github.com/jtrefry/rattle-framework">All libraries</a>
+  <a href="#the-design">The design</a> · <a href="#an-example">Example</a> · <a href="#what-is-included">What is included</a> · <a href="#how-do-i-add-this-library-to-my-app">How do I add this library to my app?</a> · <a href="https://github.com/jtrefry/rattle-framework">All libraries</a>
 </p>
 
 ## The design
@@ -106,7 +106,7 @@ The library does not check which company made the device. It also ignores signat
 
 The list of used challenges is kept in memory. If you have two servers, or you restart one, a challenge could be used a second time within its five minutes. To prevent that, run one process for each website, or make sure both steps of a sign-in go to the same server.
 
-## Add it to your app
+## How do I add this library to my app?
 
 You can add this library with the rattle-framework script, or by hand. If you created your app with [rattle-framework](https://github.com/jtrefry/rattle-framework/blob/main/docs/start.md), the script adds this library and any other libraries that it needs. Run this command in the app's folder:
 
