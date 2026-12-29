@@ -98,16 +98,25 @@ impl Passkeys {
     /// no path. They work only on that host and never move to another. `key`
     /// is at least 32 secret bytes, and may be the one that signs
     /// sessions with `rattle-framework-session`: each signs in its own way.
-    pub fn new(origin: &str, key: &[u8]) -> Result<Passkeys, &'static str> {
+    pub fn new(origin: &str, key: &[u8]) -> Result<Passkeys, &'static str>
+        ensures {
+            elim result [
+              | Ok passkeys ↦ (passkeys.origin ≡ origin.now) × specs.IsAllowed origin.now × 32 ≤ length key.now
+              | Err _ ↦ ⊤
+            ]
+        }
+    {
         if key.len() < MIN_KEY_BYTES {
             return Err("passkey key must be at least 32 bytes");
         }
-        let (scheme, rest) = origin.split_once("://").ok_or("origin must start with https://")?;
-        let host = rest.split(':').next().unwrap_or("");
-        // Browsers offer passkeys on plain HTTP for this machine only.
-        if scheme != "https" && !(scheme == "http" && host == "localhost") {
-            return Err("origin must start with https://, or http://localhost");
-        }
+        let (host, rest) = match origin.strip_prefix("https://") {
+            Some(rest) => (rest.split(':').next().unwrap_or(""), rest),
+            // Browsers offer passkeys on plain HTTP for this machine only.
+            None => match origin.strip_prefix("http://localhost") {
+                Some(port) if port.is_empty() || port.starts_with(':') => ("localhost", port),
+                _ => return Err("origin must start with https://, or http://localhost"),
+            },
+        };
         if host.is_empty() || rest.contains('/') || rest.bytes().any(|byte| byte.is_ascii_uppercase()) {
             return Err("origin must be a lowercase host and no path");
         }
@@ -121,7 +130,9 @@ impl Passkeys {
     }
 
     /// The host passkeys belong to: WebAuthn's `rp.id`.
-    pub fn site(&self) -> &str {
+    pub fn site(&self) -> &str
+        ensures { result.now ≡ self.now.site }
+    {
         &self.site
     }
 
@@ -500,10 +511,12 @@ mod tests {
 
     #[test]
     fn only_a_plain_secure_origin_is_taken() {
+        assert_eq!(Passkeys::new("http://localhost", &KEY).unwrap().site(), "localhost");
         assert_eq!(Passkeys::new("http://localhost:8787", &KEY).unwrap().site(), "localhost");
         assert_eq!(Passkeys::new("https://example.com:444", &KEY).unwrap().site(), "example.com");
         for bad in [
             "example.com", "http://example.com", "https://", "https://example.com/", "https://Example.com",
+            "http://localhost.example.com", "http://localhosts", "http://localhost/", "ftp://localhost", "http://",
         ] {
             assert!(Passkeys::new(bad, &KEY).is_err(), "{bad}");
         }
