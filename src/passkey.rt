@@ -8,7 +8,11 @@ use base::base64url::{decode, encode};
 use base::Mutex;
 use json::Value;
 
+use crate::bytes::is_same;
+
 ghost { from Rattle.std.specs.Fmt use message };
+ghost { from native.List use get_elem? };
+ghost { from std.Option use some };
 
 /// How long a challenge may wait for its answer, in seconds.
 const LIFETIME: u64 = 5 * 60;
@@ -130,6 +134,7 @@ impl Passkeys {
     }
 
     /// The host passkeys belong to: WebAuthn's `rp.id`.
+    #[total]
     pub fn site(&self) -> &str
         ensures { result.now ≡ self.now.site }
     {
@@ -289,23 +294,39 @@ impl Passkeys {
 
     /// Check the site and flags in the authenticator's data. Gives whether
     /// the passkey is backed up, and what follows the fixed part.
-    fn device<'a>(&self, data: &'a [u8], creating: bool) -> Result<(bool, &'a [u8]), PasskeyError> {
+    fn device<'a>(&self, data: &'a [u8], creating: bool) -> Result<(bool, &'a [u8]), PasskeyError>
+        ensures {
+            elim result [
+              | Ok it ↦
+                  (take 32 data.now ≡ self.now.site_hash) × (it.1.now ≡ drop 37 data.now)
+                  × ((flags : ℕ) × (get_elem? data.now 32 ≡ some flags) × specs.IsChecked flags × (it.0 ≡ specs.has 16 flags))
+              | Err _ ↦ ⊤
+            ]
+        }
+    {
         let (site, rest) = data.split_at_checked(32).ok_or(PasskeyError::Malformed)?;
         // The flags, then a four-byte counter.
         let (head, rest) = rest.split_at_checked(5).ok_or(PasskeyError::Malformed)?;
-        if site != self.site_hash.as_slice() {
+        if !is_same(site, &self.site_hash) {
             return Err(PasskeyError::Origin);
         }
         let flags = head.first().copied().unwrap_or(0);
-        let has = |flag: u8| flags & flag != 0;
-        if !has(PRESENT) || !has(VERIFIED) {
+        if !has(flags, PRESENT) || !has(flags, VERIFIED) {
             return Err(PasskeyError::Unverified);
         }
-        if (has(BACKED_UP) && !has(CAN_SYNC)) || (creating && !has(HAS_KEY)) {
+        if (has(flags, BACKED_UP) && !has(flags, CAN_SYNC)) || (creating && !has(flags, HAS_KEY)) {
             return Err(PasskeyError::Malformed);
         }
-        Ok((has(BACKED_UP), rest))
+        Ok((has(flags, BACKED_UP), rest))
     }
+}
+
+/// Whether `flag` is set in `flags`.
+#[total]
+fn has(flags: u8, flag: u8) -> bool
+    ensures { result ≡ specs.has flag flags }
+{
+    flags & flag != 0
 }
 
 /// The key at the start of `bytes`. Extensions may follow it.

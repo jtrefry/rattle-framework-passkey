@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+
+//! How long the main functions take. `maraca bench` builds and runs this
+//! program, and reads the lines that it prints:
+//! `BENCH <function> <nanoseconds for one call> <MB per second>`.
+
+#![dialect(Rust)]
+
+use std::hint::black_box;
+use std::time::Instant;
+
+use base::base64url;
+use passkey::Passkeys;
+
+const ROUNDS: u32 = 7;
+
+/// The fastest of some rounds, since everything else on the computer can only
+/// make a round slower.
+fn measure(name: &str, calls: u32, bytes: usize, work: impl Fn()) {
+    let mut best = f64::MAX;
+    for _ in 0..ROUNDS {
+        let start = Instant::now();
+        for _ in 0..calls {
+            work();
+        }
+        let each = start.elapsed().as_nanos() as f64 / calls as f64;
+        if each < best {
+            best = each;
+        }
+    }
+    println!("BENCH {name} {best:.1} {:.1}", bytes as f64 * 1000.0 / best);
+}
+
+// A real sign-in, from the tests. Its challenge is old, and is checked last, so
+// each call does all the work of a sign-in.
+const PUBLIC_KEY: &str = "_7B-sTC1NE98VaIw2mJwmnKNx551Gv1dw5M6MbkAfPHjsjnyuq9HNc94VKqCp0QM5s0oc0YOjsCBBPbnXEzj6w";
+const CLIENT: &str = "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQUFBQUFHdEoweXdKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pGZkdBajRobWFYcThnbVBUWmhqTXBIZHhhOWVjSnNEYVBwR0hrWFkwMEw4Iiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0";
+const DEVICE: &str = "o3mm9u6vuaVeN4wRgDTidR5oL6ufLTCrE9ISVYbOGUcdAAAAAA";
+const SIGNATURE: &str = "MEYCIQCHCxlutcVomGTcMJmPsYuyWXzYYSeuCEocGsh9M6BjXgIhAL4BkM-v0nlWr2zJef2NIabICzuGb5FFFpmrjG0X1n5q";
+
+fn main() {
+    let Ok(site) = Passkeys::new("https://example.com", &[7; 32]) else {
+        return;
+    };
+    measure("issue", 2_000, 56, || {
+        black_box(site.issue(black_box("sign-in")).is_ok());
+    });
+    measure("issue_and_redeem", 500, 56, || {
+        black_box(site.issue("sign-in").is_ok_and(|ticket| site.redeem("sign-in", &ticket).is_ok()));
+    });
+    let key: Option<[u8; 64]> = base64url::decode(PUBLIC_KEY).and_then(|key| key.try_into().ok());
+    if let Some(key) = key {
+        measure("verify", 20, CLIENT.len() + DEVICE.len() + SIGNATURE.len(), || {
+            black_box(site.verify("sign-in", black_box(&key), CLIENT, DEVICE, SIGNATURE).is_err());
+        });
+    }
+}
