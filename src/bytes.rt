@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MIT
+
+//! Comparing bytes, with a contract.
+//!
+//! In the Rust dialect `==` promises nothing, so this module is in plain
+//! Rattle. It stops at the first difference, so never compare a secret with
+//! it. For those there is `HmacSha256::verify`.
+
+#![dialect(Rattle)]
+
+/// Whether `one` and `other` are the same bytes.
+#[total]
+pub fn is_same(one: &[u8], other: &[u8]) -> bool
+    ensures { result ≡ true ↔ one.now ≡ other.now }
+{
+    one == other
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_byte_or_the_length_makes_a_difference() {
+        assert!(is_same(b"", b""));
+        assert!(is_same(b"abc", b"abc"));
+        assert!(!is_same(b"abc", b"abd"));
+        assert!(!is_same(b"abc", b"ab"));
+        assert!(!is_same(b"", b"a"));
+    }
+}

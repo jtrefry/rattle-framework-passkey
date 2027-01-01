@@ -24,6 +24,7 @@
 #![dialect(Rust)]
 #![never_panics]
 
+mod bytes;
 mod passkey;
 
 pub use passkey::{Passkey, PasskeyError, Passkeys, MIN_KEY_BYTES};

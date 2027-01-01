@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: MIT
 
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use bit_and, ℕ
+from native.Bool use ltb
+from std.Bool use Bool, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -15,3 +17,12 @@ IsAllowed origin =
     StartsWith [ 104, 116, 116, 112, 115, 58, 47, 47 ] origin
     ⊎ (origin ≡ [ 104, 116, 116, 112, 58, 47, 47, 108, 111, 99, 97, 108, 104, 111, 115, 116 ])
     ⊎ StartsWith [ 104, 116, 116, 112, 58, 47, 47, 108, 111, 99, 97, 108, 104, 111, 115, 116, 58 ] origin
+
+-- Whether `flag` is set in the flags that a device signs.
+abbrev pub has : ℕ → ℕ → Bool
+has flag flags = ltb 0 (bit_and flags flag)
+
+-- The device saw a person (1), and checked who it is (4), such as by a
+-- fingerprint or a PIN.
+abbrev pub IsChecked : ℕ → Type 0
+IsChecked flags = (has 1 flags ≡ true) × (has 4 flags ≡ true)

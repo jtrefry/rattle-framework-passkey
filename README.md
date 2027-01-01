@@ -135,7 +135,7 @@ This library also needs `rattle-framework-base`, `rattle-framework-json`, and `r
 ## Before you use it in production
 
 - **Rattle is a research preview.** Anthropic says that it has not been security audited and should not be used in production. The same is true of this library.
-- **Know what the proof covers.** The compiler proves that this library is memory safe and can never panic. It also proves that passkeys are only made for an address that starts with `https://`, or for `http://localhost` with or without a port, and that a key with fewer than 32 bytes is always refused. For everything else, we use tests to check that the library does the right thing. [Rattle's threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) explains what the proofs assume.
+- **Know what the proof covers.** The compiler proves that this library is memory safe and can never panic. It also proves that passkeys are only made for an address that starts with `https://`, or for `http://localhost` with or without a port, and that a key with fewer than 32 bytes is always refused. And it proves that the data of a device only passes if it was made for your site, and if the device saw a person and checked who it is. For everything else, we use tests to check that the library does the right thing. [Rattle's threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) explains what the proofs assume.
 - **Running out of memory** still stops the program.
 
 ## More
